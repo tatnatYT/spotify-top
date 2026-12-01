@@ -81,6 +81,7 @@
 <div id="app" hidden>
   <div class="row"><div class="row" id="types" style="margin:0"><button data-t="tracks" class="on">Tracks</button><button data-t="artists">Artists</button></div><button id="logout" style="margin-left:auto">Log out</button></div>
   <div class="row" id="ranges"><button data-r="short_term" class="on">4 weeks</button><button data-r="medium_term">6 months</button><button data-r="long_term">~1 year+</button></div>
+  <div class="row" style="align-items:center"><button id="histBtn">Load my listening history</button><input type="file" id="hist" hidden multiple accept=".json,.zip"><small id="histInfo"></small></div>
   <section id="hero" hidden></section>
   <section id="stats"></section>
   <ol id="list"></ol>
@@ -105,7 +106,51 @@ const img = it => ((type === 'tracks' ? it.album.images : it.images) || []);
 const playBtn = it => el('button', { className: 'play', textContent: '▶', ariaLabel: `Play ${it.name}`, onclick: () => {
   $('player').src = `https://open.spotify.com/embed/${it.type}/${it.id}?theme=0`; // official embed: full song if signed in, else 30s preview
   $('player').classList.add('on'); document.querySelector('main').style.paddingBottom = '110px'; } });
-const sub = it => type === 'tracks' ? `${it.artists.map(a => a.name).join(', ')} · ${mmss(it.duration_ms)}` : '';
+const nk = (track, artist) => `${track}|${artist}`.toLowerCase(); // match by name: Spotify relinks the same song under new ids
+let plays = (() => { try { return JSON.parse(store.get('plays')); } catch { return null; } })();
+const playsOf = it => plays ? (it.type === 'track' ? plays.t[nk(it.name, it.artists[0].name)] : plays.a[it.name.toLowerCase()]) || 0 : null;
+const sub = it => [it.type === 'track' && it.artists.map(a => a.name).join(', '), it.type === 'track' && mmss(it.duration_ms),
+  playsOf(it) != null && `${playsOf(it).toLocaleString()} plays`].filter(Boolean).join(' · ');
+
+async function readHistory(files) {
+  const texts = [];
+  for (const f of files) {
+    if (!/\.zip$/i.test(f.name)) { texts.push(await f.text()); continue; }
+    if (!window.JSZip) await new Promise((ok, no) => document.head.append(el('script', { src: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', onload: ok, onerror: () => no(new Error('could not load the zip reader')) })));
+    const zip = await JSZip.loadAsync(f);
+    for (const z of Object.values(zip.files)) if (/Streaming_?History[^/]*\.json$/i.test(z.name)) texts.push(await z.async('string'));
+  }
+  const t = {}, a = {}; let total = 0, first = '', last = '';
+  for (const txt of texts) {
+    let rows; try { rows = JSON.parse(txt); } catch { continue; }
+    if (!Array.isArray(rows)) continue;
+    for (const p of rows) { // extended export uses ts/ms_played/master_metadata_*, the basic one endTime/msPlayed/trackName
+      const track = p.master_metadata_track_name ?? p.trackName, artist = p.master_metadata_album_artist_name ?? p.artistName;
+      const ms = p.ms_played ?? p.msPlayed, ts = p.ts ?? p.endTime ?? '';
+      if (!track || !artist || !(ms >= 30000)) continue; // podcasts have no track name; under 30 s isn't a play
+      t[nk(track, artist)] = (t[nk(track, artist)] || 0) + 1;
+      a[artist.toLowerCase()] = (a[artist.toLowerCase()] || 0) + 1;
+      total++; if (!first || ts < first) first = ts; if (ts > last) last = ts;
+    }
+  }
+  return { t, a, total, first: first.slice(0, 10), last: last.slice(0, 10) };
+}
+function histInfo() {
+  $('histInfo').replaceChildren(plays
+    ? `${plays.total.toLocaleString()} plays loaded, ${plays.first} to ${plays.last} (counts are all-time)`
+    : el('span', {}, 'Request "Extended streaming history" at ', el('a', { href: 'https://www.spotify.com/account/privacy/', target: '_blank', rel: 'noopener', textContent: 'spotify.com/account/privacy' }), ', then load the zip here.'));
+}
+$('histBtn').onclick = () => $('hist').click();
+$('hist').onchange = async e => {
+  $('histInfo').textContent = 'Reading your history…';
+  try {
+    const h = await readHistory([...e.target.files]);
+    if (!h.total) { histInfo(); return $('msg').textContent = 'No song plays found in those files. Pick the zip or the Streaming_History JSON files.'; }
+    plays = h; store.set('plays', JSON.stringify(h)); $('msg').textContent = ''; histInfo(); load();
+  } catch (err) { histInfo(); $('msg').textContent = 'Could not read that file: ' + err.message; }
+  e.target.value = '';
+};
+histInfo();
 
 $('login').onclick = async () => {
   const own = $('cid').value.trim();
