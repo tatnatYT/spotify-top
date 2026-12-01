@@ -79,7 +79,7 @@
   </details>
 </div>
 <div id="app" hidden>
-  <div class="row" id="types"><button data-t="tracks" class="on">Tracks</button><button data-t="artists">Artists</button></div>
+  <div class="row"><div class="row" id="types" style="margin:0"><button data-t="tracks" class="on">Tracks</button><button data-t="artists">Artists</button></div><button id="logout" style="margin-left:auto">Log out</button></div>
   <div class="row" id="ranges"><button data-r="short_term" class="on">4 weeks</button><button data-r="medium_term">6 months</button><button data-r="long_term">~1 year+</button></div>
   <section id="hero" hidden></section>
   <section id="stats"></section>
@@ -96,7 +96,7 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch { retu
 $('uri').textContent = REDIRECT;
 const DEFAULT_CID = '9076d83d8f404b4899d21d5b97430343'; // public by design in PKCE; the secret is never used
 $('cid').value = store.get('own') || '';
-let token = sessionStorage.getItem('tok'), type = 'tracks', range = 'short_term';
+let token = store.get('tok'), type = 'tracks', range = 'short_term';
 
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -120,15 +120,18 @@ $('login').onclick = async () => {
     code_challenge_method: 'S256', code_challenge: challenge });
 };
 
-async function exchange(code) {
+async function tokenReq(params) {
   const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: store.get('cid'), grant_type: 'authorization_code', code,
-      redirect_uri: REDIRECT, code_verifier: sessionStorage.getItem('ver') }) });
+    body: new URLSearchParams({ client_id: store.get('cid') || DEFAULT_CID, ...params }) });
   const j = await r.json();
-  if (!j.access_token) throw new Error(j.error_description || j.error || 'token exchange failed');
-  sessionStorage.setItem('tok', token = j.access_token);
+  if (!j.access_token) throw new Error(j.error_description || j.error || 'token request failed');
+  store.set('tok', token = j.access_token);
+  if (j.refresh_token) store.set('rt', j.refresh_token); // Spotify may rotate it
 }
+const exchange = code => tokenReq({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT, code_verifier: sessionStorage.getItem('ver') });
+const refresh = () => store.get('rt') ? tokenReq({ grant_type: 'refresh_token', refresh_token: store.get('rt') }).then(() => true, () => false) : false;
+function logout(msg) { store.set('tok', ''); store.set('rt', ''); token = null; show(msg); }
 
 function stat(value, label, pct) {
   const s = el('div', { className: 'stat' }, el('b', { textContent: value, title: value }), el('span', { textContent: label }));
@@ -168,15 +171,20 @@ function render(items) {
   });
 }
 
-async function load() {
+async function load(retry = true) {
   const r = await fetch(`https://api.spotify.com/v1/me/top/${type}?limit=50&time_range=${range}`, { headers: { Authorization: 'Bearer ' + token } });
-  if (r.status === 401) { sessionStorage.removeItem('tok'); token = null; return show('Login expired, log in again.'); }
+  if (r.status === 401) return retry && await refresh() ? load(false) : logout('Login expired, log in again.');
+  if (r.status === 403) { // dev-mode apps only serve accounts on the owner's User Management list
+    logout("Your Spotify account isn't on this app's guest list yet. Ask the owner to add you, or use your own Spotify app below.");
+    return document.querySelector('details').open = true;
+  }
   const j = await r.json();
   if (!r.ok) return $('msg').textContent = `Spotify said: ${j.error?.message || r.status}`;
   $('msg').textContent = j.items.length ? '' : 'No data for this range yet.';
   render(j.items);
 }
 
+$('logout').onclick = () => logout();
 function show(msg) { $('setup').hidden = !!token; $('app').hidden = !token; $('msg').textContent = msg || ''; if (token) load(); }
 
 for (const [box, set] of [['types', b => type = b.dataset.t], ['ranges', b => range = b.dataset.r]])
