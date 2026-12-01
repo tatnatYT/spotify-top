@@ -1,0 +1,11 @@
+name = "spotify-top-tracker"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[triggers]
+crons = ["*/30 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "spotify-top-tracker"
+database_id = "d1ebcf4d-d103-4fca-a467-d971230513d4"

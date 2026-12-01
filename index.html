@@ -150,6 +150,7 @@
 <div id="app" hidden>
   <nav class="row" id="nav" aria-label="Views"></nav>
   <div class="row"><button id="histBtn">Load my listening history</button><input type="file" id="hist" hidden multiple accept=".json,.zip"><small id="histInfo"></small></div>
+  <div class="row"><small id="track"></small></div>
   <div id="controls"></div>
   <div id="view"></div>
 </div>
@@ -268,14 +269,14 @@ function pickList(values, cur, pick, label) {
 }
 
 // ---------- Spotify API ----------
-async function startLogin() {
+async function startLogin(mode) {
   const own = $('cid').value.trim();
   store.set('own', own); store.set('cid', own || DEFAULT_CID);
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(64)));
-  sessionStorage.setItem('ver', verifier);
+  sessionStorage.setItem('ver', verifier); sessionStorage.setItem('mode', mode === 'track' ? 'track' : '');
   const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-  location = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
-    client_id: own || DEFAULT_CID, response_type: 'code', redirect_uri: REDIRECT, scope: SCOPES,
+  location = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ // tracking is its own grant, owned by the tracker server
+    client_id: own || DEFAULT_CID, response_type: 'code', redirect_uri: REDIRECT, scope: mode === 'track' ? 'user-read-recently-played' : SCOPES,
     code_challenge_method: 'S256', code_challenge: challenge });
 }
 async function tokenReq(params) {
@@ -290,7 +291,7 @@ async function tokenReq(params) {
 }
 const exchange = code => tokenReq({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT, code_verifier: sessionStorage.getItem('ver') });
 const refresh = () => store.get('rt') ? tokenReq({ grant_type: 'refresh_token', refresh_token: store.get('rt') }).then(() => true, () => false) : false;
-function logout(msg) { for (const k of ['tok', 'rt', 'scope']) store.set(k, ''); token = null; show(msg); }
+function logout(msg) { for (const k of ['tok', 'rt', 'scope']) store.set(k, ''); token = null; ready = null; show(msg); }
 async function api(path, opts = {}, retry = true) {
   const r = await fetch('https://api.spotify.com/v1' + path, { ...opts, headers: { Authorization: 'Bearer ' + token } });
   return r.status === 401 && retry && await refresh() ? api(path, opts, false) : r;
@@ -343,7 +344,8 @@ function acts(it) {
 // a row is [time ms, ms played, track, artist, spotify uri or null], sorted by time
 let hist = null;
 const nk = (track, artist) => `${track}|${artist}`.toLowerCase(); // match by name: Spotify relinks the same song under new ids
-function seasonOf(t) { const d = new Date(t), m = d.getMonth(); return m === 11 ? [d.getFullYear() + 1, 'winter'] : [d.getFullYear(), m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn']; }
+// a winter belongs to the year its December is in (Dec 2026 to Feb 2027 = "Winter 2026–27")
+function seasonOf(t) { const d = new Date(t), m = d.getMonth(), y = d.getFullYear(); return m < 2 ? [y - 1, 'winter'] : [y, m < 5 ? 'spring' : m < 8 ? 'summer' : m < 11 ? 'autumn' : 'winter']; }
 function indexRows(rows) {
   const t = {}, a = {};
   for (const r of rows) { const k = nk(r[2], r[3]), ak = r[3].toLowerCase(); t[k] = (t[k] || 0) + 1; a[ak] = (a[ak] || 0) + 1; }
@@ -390,12 +392,42 @@ function idb(mode, fn) {
     o.onsuccess = () => { const tx = o.result.transaction('kv', mode), req = fn(tx.objectStore('kv')); tx.oncomplete = () => ok(req.result); tx.onerror = () => no(tx.error); };
   });
 }
-const ready = idb('readonly', s => s.get('rows')).then(rows => { if (rows?.length) hist = indexRows(rows); }, () => {}).then(histInfo);
+// history = the export (kept in IndexedDB) + plays the tracker server logged since
+const TRACKER = 'https://spotify-top-tracker.eclipse-plus-server.workers.dev';
+let exportRows = [], tracked = { tracking: false, rows: [] }, ready = null;
+async function trackerFetch(path, opts = {}, retry = true) {
+  try {
+    const r = await fetch(TRACKER + path, { ...opts, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
+    return r.status === 401 && retry && await refresh() ? trackerFetch(path, opts, false) : r;
+  } catch { return null; } // tracker down: the rest of the site still works
+}
+function rebuild() {
+  const last = exportRows.at(-1)?.[0] ?? 0; // the export overlaps the tracked plays; only count tracked ones after it
+  const rows = [...exportRows, ...tracked.rows.filter(r => r[0] > last)];
+  hist = rows.length ? indexRows(rows) : null; histInfo();
+}
+async function loadData() {
+  exportRows = await idb('readonly', s => s.get('rows')).then(r => r || [], () => []);
+  const r = await trackerFetch('/plays');
+  if (r?.ok) tracked = await r.json();
+  rebuild();
+}
+async function setTracking(on) {
+  if (on) return startLogin('track');
+  if (!confirm('Turn off tracking? This also deletes the plays it logged.')) return;
+  const r = await trackerFetch('/register', { method: 'DELETE' });
+  if (!r?.ok) return say('Could not reach the tracker, try again in a minute.');
+  tracked = { tracking: false, rows: [] }; rebuild(); draw();
+}
 
 function histInfo() {
-  $('histInfo').replaceChildren(hist
-    ? `${hist.rows.length.toLocaleString()} plays loaded, ${fmtDate(hist.rows[0][0])} to ${fmtDate(hist.rows.at(-1)[0])}`
+  const exp = exportRows.length;
+  $('histInfo').replaceChildren(exp
+    ? `${exp.toLocaleString()} plays from your export, ${fmtDate(exportRows[0][0])} to ${fmtDate(exportRows.at(-1)[0])}`
     : el('span', {}, 'Request "Extended streaming history" at ', el('a', { href: 'https://www.spotify.com/account/privacy/', target: '_blank', rel: 'noopener', textContent: 'spotify.com/account/privacy' }), ', then load the zip here.'));
+  $('track').replaceChildren(...(tracked.tracking
+    ? [`Tracking is on since ${fmtDate(tracked.since)}: ${tracked.rows.length.toLocaleString()} plays logged, new ones every 30 minutes. `, el('a', { href: '#', textContent: 'Turn off', onclick: e => { e.preventDefault(); setTracking(false); } })]
+    : [el('button', { textContent: '● Turn on tracking', onclick: () => setTracking(true) }), ' Logs every song you play from now on, so these views fill up without the export.']));
 }
 $('histBtn').onclick = () => $('hist').click();
 $('hist').onchange = async e => {
@@ -403,9 +435,9 @@ $('hist').onchange = async e => {
   try {
     const rows = await readHistory([...e.target.files]);
     if (!rows.length) { histInfo(); return say('No song plays found in those files. Pick the zip or the Streaming_History JSON files.'); }
-    hist = indexRows(rows); say('');
+    exportRows = rows; rebuild(); say('');
     await idb('readwrite', s => s.put(rows, 'rows')).catch(() => say("Loaded, but your browser wouldn't save it, so you'll need to load it again next visit."));
-    histInfo(); draw();
+    draw();
   } catch (err) { histInfo(); say('Could not read that file: ' + err.message); }
   e.target.value = '';
 };
@@ -430,8 +462,10 @@ async function toItems(entries) {
 }
 const needHist = what => [el('div', { className: 'empty' },
   el('h3', { textContent: what }),
-  el('p', { textContent: "This one is built from your full listening history, which only Spotify's data export has. Request \"Extended streaming history\" at spotify.com/account/privacy; Spotify emails you a zip, usually within a few days." }),
-  el('button', { className: 'on', textContent: 'Load my listening history', onclick: () => $('hist').click() }))];
+  el('p', { textContent: tracked.tracking ? 'Tracking is on, but nothing is logged yet. Play some songs and check back in half an hour.'
+    : "This is built from your listening history. Turn on tracking to log every song from now on, or load Spotify's data export (spotify.com/account/privacy, \"Extended streaming history\") for your full past." }),
+  el('div', { className: 'row', style: 'justify-content:center' }, ...(tracked.tracking ? [] : [el('button', { className: 'on', textContent: '● Turn on tracking', onclick: () => setTracking(true) })]),
+    el('button', { textContent: 'Load my listening history', onclick: () => $('hist').click() })))];
 
 // ---------- shared list layout ----------
 const sub = it => [it.type === 'track' && it.artists.map(a => a.name).join(', '), it.duration_ms && mmss(it.duration_ms), it.extra,
@@ -482,9 +516,9 @@ async function viewSeasons(my) {
   if (!sy || !hist.seasonYears.includes(sy)) [sy, ss] = seasonOf(hist.rows.at(-1)[0]);
   $('controls').append(el('div', { className: 'row' }, pickList([...hist.seasonYears].reverse(), sy, v => { sy = v; draw(); }, 'Year'),
     seg([['winter', '❄ Winter'], ['spring', '✿ Spring'], ['summer', '☀ Summer'], ['autumn', '🍂 Autumn']], ss, v => { ss = v; draw(); })));
-  const [y0, m0] = { winter: [sy - 1, 11], spring: [sy, 2], summer: [sy, 5], autumn: [sy, 8] }[ss];
-  const from = new Date(y0, m0, 1), to = new Date(y0, m0 + 3, 1);
-  const rows = hist.rows.filter(r => r[0] >= +from && r[0] < +to), label = `${cap(ss)} ${sy}`;
+  const m0 = { winter: 11, spring: 2, summer: 5, autumn: 8 }[ss];
+  const from = new Date(sy, m0, 1), to = new Date(sy, m0 + 3, 1);
+  const rows = hist.rows.filter(r => r[0] >= +from && r[0] < +to), label = ss === 'winter' ? `Winter ${sy}–${String(sy + 1).slice(2)}` : `${cap(ss)} ${sy}`;
   const span = el('p', { className: 'range', textContent: `${from.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })} to ${new Date(to - 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}` });
   if (!rows.length) return [span, el('p', { className: 'empty', textContent: `No plays in ${label}.` })];
   const songs = tally(rows), artist = tallyArtists(rows)[0], items = await toItems(songs.slice(0, 50));
@@ -591,11 +625,16 @@ $('login').onclick = startLogin;
 $('logout').onclick = () => logout();
 function show(msg) {
   $('setup').hidden = !!token; $('app').hidden = $('logout').hidden = !token; say(msg || '');
-  if (token) ready.then(draw);
+  if (token) (ready ||= loadData()).then(draw);
 }
-const q = new URLSearchParams(location.search);
-history.replaceState(null, '', REDIRECT);
+const q = new URLSearchParams(location.search), mode = sessionStorage.getItem('mode');
+history.replaceState(null, '', REDIRECT); sessionStorage.setItem('mode', '');
 if (q.get('error')) show('Spotify login refused: ' + q.get('error'));
+else if (q.get('code') && mode === 'track') // hand this login to the tracker; the site keeps its own
+  fetch(TRACKER + '/register', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: q.get('code'), verifier: sessionStorage.getItem('ver'), redirect: REDIRECT, cid: store.get('cid') || DEFAULT_CID }) })
+    .then(r => r.json()).then(j => show(j.ok ? 'Tracking is on. New plays are saved every 30 minutes.' : 'Could not turn on tracking: ' + j.error),
+      () => show()); // the server may have finished anyway; show() reloads and the tracking line tells the truth
 else if (q.get('code')) exchange(q.get('code')).then(() => show(), e => show(e.message));
 else show();
 </script>
