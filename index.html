@@ -12,65 +12,134 @@
   #bg { position: fixed; inset: -10%; background: center/cover; filter: blur(70px) saturate(1.6) brightness(.45); opacity: 0; transition: opacity 1s, background-image 1s; z-index: -1; animation: drift 30s ease-in-out infinite alternate; }
   #bg.on { opacity: 1; }
   @keyframes drift { to { transform: scale(1.15) rotate(4deg); } }
-  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
-  h1 { font-size: 34px; margin: 0 0 16px; letter-spacing: -1px; background: linear-gradient(90deg, #fff, var(--green), #fff); background-size: 200%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 6s linear infinite; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 60px; }
+  header { display: flex; align-items: center; gap: 12px; }
+  h1 { font-size: 34px; margin: 0 0 12px; letter-spacing: -1px; background: linear-gradient(90deg, #fff, var(--green), #fff); background-size: 200%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 6s linear infinite; }
   @keyframes shine { to { background-position: -200% 0; } }
-  input, button { font: inherit; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: #eee; cursor: pointer; transition: transform .15s, background .25s, color .25s; }
-  button:hover { transform: translateY(-2px); } button:active { transform: scale(.96); }
-  button.on, #login { background: var(--green); color: #000; border-color: var(--green); font-weight: 600; }
+  input, button, select { font: inherit; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: #eee; cursor: pointer; transition: transform .15s, background .25s, color .25s, box-shadow .25s; }
+  select { background: #1a1a1a; }
+  button:hover { transform: translateY(-2px); } button:active { transform: scale(.94); }
+  button.on, #login { background: var(--green); color: #000; border-color: var(--green); font-weight: 600; box-shadow: 0 4px 18px rgba(29,185,84,.35); }
   input { cursor: text; }
   code { background: var(--card); padding: 2px 8px; border-radius: 6px; user-select: all; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; align-items: center; }
+  #nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  #nav button { flex: none; }
   a { color: inherit; text-decoration: none; } a:hover { color: var(--green); text-decoration: underline; }
   small { color: #aaa; }
+  #msg { color: #f88; } #msg button { margin-left: 8px; }
+  .empty { padding: 30px 20px; text-align: center; border-radius: 20px; background: var(--card); border: 1px dashed var(--line); }
+  .range { color: #aaa; margin: 4px 0 0; }
 
-  #hero { display: flex; gap: 20px; align-items: center; margin: 22px 0; padding: 18px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(10px); }
-  #hero img { width: 140px; height: 140px; border-radius: 14px; object-fit: cover; box-shadow: 0 16px 40px rgba(0,0,0,.6); animation: pop .6s cubic-bezier(.2,1.4,.4,1) both, float 5s ease-in-out .6s infinite; }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+  #view.enter { animation: viewIn .5s cubic-bezier(.2,.8,.2,1); }
+  @keyframes viewIn { from { opacity: 0; transform: translateX(calc(var(--dir, 0) * 48px)) scale(.98); filter: blur(6px); } }
+
+  .tilt { position: relative; will-change: transform; transition: transform .2s ease-out; }
+  .tilt::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.16), transparent 55%); }
+  .tilt:hover::after { opacity: 1; }
+
+  .cover { position: relative; flex: none; transition: margin .5s cubic-bezier(.2,1.2,.4,1); }
+  .cover img { position: relative; z-index: 1; display: block; }
+  .vinyl { position: absolute; inset: 5%; border-radius: 50%; background: radial-gradient(circle, var(--green) 0 14%, #111 15% 17%, transparent 18%), repeating-radial-gradient(circle, #151515 0 2px, #252525 3px 4px); box-shadow: 0 8px 24px rgba(0,0,0,.6); transition: transform .6s cubic-bezier(.2,1.2,.4,1); }
+  .hero.spinning .cover { margin-right: 52px; }
+  .hero.spinning .vinyl { animation: spin 2.4s linear infinite; }
+  @keyframes spin { from { transform: translateX(42%) rotate(0); } to { transform: translateX(42%) rotate(360deg); } }
+  .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; }
+  .eq i { width: 3px; background: currentColor; border-radius: 2px; animation: eq .8s ease-in-out infinite alternate; }
+  .eq i:nth-child(2) { animation-delay: -.3s; } .eq i:nth-child(3) { animation-delay: -.55s; }
+  @keyframes eq { from { height: 3px; } to { height: 14px; } }
+  li .play.on-air { opacity: 1; color: var(--green); border-color: rgba(29,185,84,.6); }
+
+  .hero { display: flex; gap: 20px; align-items: center; margin: 18px 0; padding: 18px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(10px); }
+  .hero img { width: 140px; height: 140px; border-radius: 14px; object-fit: cover; background: #222; box-shadow: 0 16px 40px rgba(0,0,0,.6); flex: none; animation: pop .6s cubic-bezier(.2,1.4,.4,1) both, float 5s ease-in-out .6s infinite; }
   @keyframes pop { from { transform: scale(.6) rotate(-8deg); opacity: 0; } }
   @keyframes float { 50% { transform: translateY(-6px) rotate(1deg); } }
-  #hero .tag { color: var(--green); font-weight: 700; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
-  #hero h2 { font-size: 28px; margin: 4px 0; line-height: 1.1; }
+  .tag { color: var(--green); font-weight: 700; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+  .hero h2 { font-size: 28px; margin: 4px 0; line-height: 1.1; }
+  .hero .txt { min-width: 0; flex: 1; }
 
-  #stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
-  .stat { padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); animation: rise .5s both; }
-  .stat b { display: block; font-size: 22px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .stat { padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); animation: rise .5s both; transition: transform .2s, border-color .2s; }
+  .stat:hover { border-color: rgba(29,185,84,.5); }
+  .stat b { display: block; font-size: 22px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .stat span { font-size: 12px; color: #aaa; }
   .bar { height: 5px; border-radius: 9px; background: var(--line); margin-top: 8px; overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--green); width: 0; transition: width 1.2s cubic-bezier(.2,.8,.2,1) .3s; }
 
   ol { list-style: none; padding: 0; margin: 0; counter-reset: n 1; }
   li { counter-increment: n; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; animation: rise .45s both; transition: background .2s, transform .2s; }
-  li::before { content: counter(n); width: 26px; text-align: right; color: #888; font-variant-numeric: tabular-nums; font-weight: 600; }
+  li::before { content: counter(n); width: 26px; text-align: right; color: #888; font-variant-numeric: tabular-nums; font-weight: 600; flex: none; }
   li:nth-child(-n+3)::before { color: var(--green); }
   li:hover { background: var(--card); transform: translateX(6px); }
   li img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: #222; flex: none; transition: transform .2s; }
   li:hover img { transform: scale(1.12) rotate(-3deg); }
-  li .txt { min-width: 0; } li .txt a { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .txt { min-width: 0; flex: 1; } .txt a { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .txt small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-  #msg { color: #f88; }
-  .play { flex: none; width: 36px; height: 36px; padding: 0; margin-left: auto; opacity: 0; }
-  li:hover .play, li:focus-within .play, #hero .play { opacity: 1; }
-  #hero .play { width: 48px; height: 48px; font-size: 18px; background: var(--green); color: #000; }
-  #player { position: fixed; left: 50%; bottom: 12px; width: min(720px, calc(100% - 32px)); height: 80px; border: 0; border-radius: 12px; transform: translate(-50%, 140%); transition: transform .5s cubic-bezier(.2,1.2,.4,1); box-shadow: 0 10px 40px rgba(0,0,0,.7); }
-  #player.on { transform: translate(-50%, 0); }
-  @media (hover: none) { .play { opacity: 1; } }
 
-  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
-  li .txt { flex: 1; } li .txt small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acts { display: flex; gap: 6px; margin-left: auto; flex: none; }
+  .acts button { width: 36px; height: 36px; padding: 0; }
+  li .acts button { opacity: 0; }
+  li:hover .acts button, li:focus-within .acts button, li .heart[aria-pressed="true"] { opacity: 1; }
+  .hero .acts button { width: 48px; height: 48px; font-size: 18px; }
+  .hero .play { background: var(--green); color: #000; }
+  .heart { color: #999; font-size: 17px; }
+  .heart[aria-pressed="true"] { color: var(--green); border-color: rgba(29,185,84,.6); }
+  .heart.burst { animation: burst .55s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes burst { 0% { box-shadow: 0 0 0 0 rgba(29,185,84,.7); } 35% { transform: scale(1.45); } 100% { box-shadow: 0 0 0 16px rgba(29,185,84,0); } }
+  @media (hover: none) { li .acts button { opacity: 1; } }
+
+  #player { position: fixed; left: 50%; bottom: 12px; width: min(760px, calc(100% - 32px)); height: 80px; border: 0; border-radius: 12px; transform: translate(-50%, 140%); transition: transform .5s cubic-bezier(.2,1.2,.4,1); box-shadow: 0 10px 40px rgba(0,0,0,.7); }
+  #player.on { transform: translate(-50%, 0); }
+
+  .story { position: relative; border-radius: 24px; overflow: hidden; min-height: 440px; padding: 20px; margin-top: 14px; display: flex; flex-direction: column; transition: background .6s; user-select: none; }
+  .bars { display: flex; gap: 4px; margin-bottom: 18px; }
+  .bars i { flex: 1; height: 4px; background: rgba(255,255,255,.3); border-radius: 4px; overflow: hidden; }
+  .bars i::after { content: ''; display: block; height: 100%; width: 0; background: #fff; }
+  .bars i.done::after { width: 100%; }
+  .bars i.run::after { animation: fill 6s linear forwards; }
+  @keyframes fill { to { width: 100%; } }
+  .card { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; cursor: pointer; animation: cardIn .6s cubic-bezier(.2,1.2,.4,1); }
+  @keyframes cardIn { from { opacity: 0; transform: scale(.92) translateY(20px); } }
+  .card h3 { margin: 0; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; opacity: .8; }
+  .card .big { font-size: clamp(40px, 11vw, 76px); font-weight: 800; line-height: 1; letter-spacing: -2px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .card p { margin: 0; font-size: 17px; opacity: .85; }
+  .card .mini { display: flex; align-items: center; gap: 12px; animation: rise .5s both; font-size: 17px; }
+  .card .mini img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: rgba(0,0,0,.3); }
+  .card .mini b { font-size: 26px; width: 26px; }
+  .story .ctl { display: flex; justify-content: space-between; margin-top: 12px; }
+  .story .ctl button { background: rgba(0,0,0,.3); border-color: rgba(255,255,255,.2); }
+
+  .heat { display: grid; grid-template-columns: 34px repeat(24, 1fr); gap: 3px; margin: 10px 0 18px; font-size: 11px; color: #888; }
+  .heat .cell { aspect-ratio: 1; border-radius: 3px; background: rgba(29,185,84,calc(.06 + var(--v) * .94)); animation: cellIn .4s both; transition: transform .15s; }
+  .heat .cell:hover { transform: scale(1.6); position: relative; z-index: 1; }
+  @keyframes cellIn { from { opacity: 0; transform: scale(.3); } }
+  .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .part { padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); animation: rise .5s both; transition: transform .25s; }
+  .part img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: #222; margin: 8px 0; }
+  .part .txt a { white-space: normal; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   @media (max-width: 480px) {
-    h1 { font-size: 28px; } #hero { gap: 14px; padding: 14px; } #hero img { width: 88px; height: 88px; } #hero h2 { font-size: 21px; }
-    #stats { grid-template-columns: 1fr 1fr; } .stat b { font-size: 18px; }
+    h1 { font-size: 28px; } .hero { gap: 14px; padding: 14px; } .hero img { width: 88px; height: 88px; } .hero h2 { font-size: 21px; }
+    .hero .acts { flex-direction: column; } .hero .acts button { width: 40px; height: 40px; }
+    .stats { grid-template-columns: 1fr 1fr; } .stat b { font-size: 18px; }
     li { gap: 10px; padding: 7px 4px; } li::before { width: 18px; } li img { width: 40px; height: 40px; } li:hover { transform: none; }
+    .heat { grid-template-columns: 26px repeat(24, 1fr); gap: 2px; }
+    .story { min-height: 400px; }
     #player { bottom: calc(8px + env(safe-area-inset-bottom)); }
   }
 </style>
 </head>
 <body>
 <div id="bg"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 <main>
-<h1>Spotify Top</h1>
+<header><h1>Spotify Top</h1><button id="logout" style="margin-left:auto" hidden>Log out</button></header>
 <div id="setup">
-  <p>See your top songs and artists from the last month, half year and beyond.</p>
+  <p>Your top songs and artists, your own Wrapped, top songs per season, your listening clock and more.</p>
   <button id="login" style="font-size:17px;padding:14px 28px">Log in with Spotify</button>
   <details style="margin-top:22px;color:#aaa">
     <summary>Use your own Spotify app</summary>
@@ -79,38 +148,217 @@
   </details>
 </div>
 <div id="app" hidden>
-  <div class="row"><div class="row" id="types" style="margin:0"><button data-t="tracks" class="on">Tracks</button><button data-t="artists">Artists</button></div><button id="logout" style="margin-left:auto">Log out</button></div>
-  <div class="row" id="ranges"><button data-r="short_term" class="on">4 weeks</button><button data-r="medium_term">6 months</button><button data-r="long_term">~1 year+</button></div>
-  <div class="row" style="align-items:center"><button id="histBtn">Load my listening history</button><input type="file" id="hist" hidden multiple accept=".json,.zip"><small id="histInfo"></small></div>
-  <section id="hero" hidden></section>
-  <section id="stats"></section>
-  <ol id="list"></ol>
+  <nav class="row" id="nav" aria-label="Views"></nav>
+  <div class="row"><button id="histBtn">Load my listening history</button><input type="file" id="hist" hidden multiple accept=".json,.zip"><small id="histInfo"></small></div>
+  <div id="controls"></div>
+  <div id="view"></div>
 </div>
 <p id="msg" role="status"></p>
 </main>
 <iframe id="player" title="Spotify player" allow="autoplay; encrypted-media; clipboard-write" loading="lazy"></iframe>
 <script>
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, ''); // one URI for "/" and "/index.html"
+const SCOPES = 'user-top-read user-library-read user-library-modify';
+const DEFAULT_CID = '9076d83d8f404b4899d21d5b97430343'; // public by design in PKCE; the secret is never used
 const $ = id => document.getElementById(id);
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
                 set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+try { localStorage.removeItem('plays'); } catch {} // old count-only format, replaced by full history in IndexedDB
 $('uri').textContent = REDIRECT;
-const DEFAULT_CID = '9076d83d8f404b4899d21d5b97430343'; // public by design in PKCE; the secret is never used
 $('cid').value = store.get('own') || '';
-let token = store.get('tok'), type = 'tracks', range = 'short_term';
+let token = store.get('tok'), view = 'top', type = 'tracks', range = 'short_term', seq = 0;
 
 const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const mmss = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const img = it => ((type === 'tracks' ? it.album.images : it.images) || []);
-const playBtn = it => el('button', { className: 'play', textContent: '▶', ariaLabel: `Play ${it.name}`, onclick: () => {
-  $('player').src = `https://open.spotify.com/embed/${it.type}/${it.id}?theme=0`; // official embed: full song if signed in, else 30s preview
-  $('player').classList.add('on'); document.querySelector('main').style.paddingBottom = '110px'; } });
+const fmtDate = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const mins = rows => Math.round(rows.reduce((s, r) => s + r[1], 0) / 60000);
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const say = (...parts) => $('msg').replaceChildren(...parts);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const img = it => (it.type === 'track' ? it.album?.images : it.images) || [];
+const setBg = url => { $('bg').style.backgroundImage = url ? `url("${url}")` : ''; $('bg').classList.toggle('on', !!url); setPalette(url); };
+
+// ---------- effects: glowing orbs in the current cover's colours, confetti, 3D tilt ----------
+const fx = $('fx'), ctx = fx.getContext('2d');
+let pal = [[29, 185, 84], [30, 90, 200], [200, 40, 120]], target = pal.map(c => [...c]), confetti = [];
+const orbs = Array.from({ length: innerWidth < 500 ? 26 : 50 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 30 + Math.random() * 90,
+  vx: (Math.random() - .5) * .0004, vy: (Math.random() - .5) * .0004, c: i % 3, ph: Math.random() * 6.3 }));
+const sizeFx = () => { fx.width = innerWidth; fx.height = innerHeight; };
+addEventListener('resize', sizeFx); sizeFx();
+function frame(now) {
+  const W = fx.width, H = fx.height;
+  ctx.clearRect(0, 0, W, H);
+  pal = pal.map((c, i) => c.map((v, j) => v + (target[i][j] - v) * .03)); // ease toward the new cover's colours
+  ctx.globalCompositeOperation = 'lighter';
+  for (const o of orbs) {
+    o.x = (o.x + o.vx + 1) % 1; o.y = (o.y + o.vy + 1) % 1;
+    const x = o.x * W, y = o.y * H, r = o.r * (1 + .25 * Math.sin(now / 900 + o.ph)), rgb = pal[o.c].map(Math.round).join(',');
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${rgb},.22)`); g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  confetti = confetti.filter(p => p.life-- > 0 && p.y < H + 20);
+  for (const p of confetti) {
+    p.vy += .25; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, p.life / 30); ctx.fillStyle = p.color; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore();
+  }
+  if (!reduced) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function burst(x, y, n = 60, power = 1) {
+  if (reduced) return;
+  const cols = ['#1db954', '#fff', '#ff4fa3', '#ffd23f', '#5ac8fa', ...pal.map(c => `rgb(${c.map(Math.round)})`)];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = (3 + Math.random() * 8) * power;
+    confetti.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 4, rot: Math.random() * 6, vr: (Math.random() - .5) * .4, color: cols[i % cols.length], life: 90 + Math.random() * 60 });
+  }
+}
+function setPalette(url) {
+  if (!url) return;
+  const im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = () => { try {
+    const c = Object.assign(document.createElement('canvas'), { width: 24, height: 24 }), x = c.getContext('2d');
+    x.drawImage(im, 0, 0, 24, 24);
+    const d = x.getImageData(0, 0, 24, 24).data, bins = {};
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      if (mx < 60 || mx - mn < 40) continue; // skip dark and grey pixels
+      const h = Math.round(((mx === r ? (g - b) / (mx - mn) : mx === g ? 2 + (b - r) / (mx - mn) : 4 + (r - g) / (mx - mn)) * 2 + 12)) % 12;
+      const e = bins[h] ||= [0, 0, 0, 0]; e[0] += r; e[1] += g; e[2] += b; e[3]++;
+    }
+    const top = Object.values(bins).sort((a, b) => b[3] - a[3]).slice(0, 3).map(e => [e[0] / e[3], e[1] / e[3], e[2] / e[3]]);
+    if (top.length) target = [0, 1, 2].map(i => top[i % top.length]);
+  } catch {} }; // a tainted canvas (no CORS) just keeps the old colours
+  im.src = url;
+}
+let tilted = null;
+const untilt = () => { if (tilted) tilted.style.transform = ''; tilted = null; };
+document.addEventListener('pointermove', e => {
+  const c = e.pointerType === 'mouse' && !reduced ? e.target.closest?.('.tilt') : null;
+  if (c !== tilted) untilt();
+  if (!c) return;
+  tilted = c;
+  const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  c.style.transform = `perspective(800px) rotateX(${(.5 - y) * 8}deg) rotateY(${(x - .5) * 10}deg) scale(1.01)`;
+  c.style.setProperty('--gx', x * 100 + '%'); c.style.setProperty('--gy', y * 100 + '%');
+});
+document.documentElement.addEventListener('pointerleave', untilt);
+
+function countUp(node, to) {
+  if (reduced) return node.textContent = to.toLocaleString();
+  const t0 = performance.now();
+  node.textContent = '0';
+  const step = now => { const p = Math.min(1, (now - t0) / 1000); node.textContent = Math.round(to * (1 - (1 - p) ** 3)).toLocaleString(); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function stat(value, label, pct) {
+  const b = el('b', { textContent: value, title: value });
+  if (typeof value === 'number') countUp(b, value);
+  const s = el('div', { className: 'stat tilt' }, b, el('span', { textContent: label }));
+  if (pct != null) { const i = el('i'); s.append(el('div', { className: 'bar' }, i)); requestAnimationFrame(() => requestAnimationFrame(() => i.style.width = pct + '%')); }
+  return s;
+}
+const seg = (opts, cur, pick) => el('div', { className: 'row' }, ...opts.map(([v, label]) => el('button', { textContent: label, className: v === cur ? 'on' : '', onclick: () => pick(v) })));
+function pickList(values, cur, pick, label) {
+  const s = el('select', { ariaLabel: label, onchange: () => pick(s.value === 'all' ? 'all' : +s.value) },
+    ...values.map(v => el('option', { value: v, textContent: v === 'all' ? 'All time' : v })));
+  s.value = cur; return s;
+}
+
+// ---------- Spotify API ----------
+async function startLogin() {
+  const own = $('cid').value.trim();
+  store.set('own', own); store.set('cid', own || DEFAULT_CID);
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(64)));
+  sessionStorage.setItem('ver', verifier);
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  location = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
+    client_id: own || DEFAULT_CID, response_type: 'code', redirect_uri: REDIRECT, scope: SCOPES,
+    code_challenge_method: 'S256', code_challenge: challenge });
+}
+async function tokenReq(params) {
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: store.get('cid') || DEFAULT_CID, ...params }) });
+  const j = await r.json();
+  if (!j.access_token) throw new Error(j.error_description || j.error || 'token request failed');
+  store.set('tok', token = j.access_token);
+  if (j.refresh_token) store.set('rt', j.refresh_token); // Spotify may rotate it
+  if (j.scope != null) store.set('scope', j.scope);
+}
+const exchange = code => tokenReq({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT, code_verifier: sessionStorage.getItem('ver') });
+const refresh = () => store.get('rt') ? tokenReq({ grant_type: 'refresh_token', refresh_token: store.get('rt') }).then(() => true, () => false) : false;
+function logout(msg) { for (const k of ['tok', 'rt', 'scope']) store.set(k, ''); token = null; show(msg); }
+async function api(path, opts = {}, retry = true) {
+  const r = await fetch('https://api.spotify.com/v1' + path, { ...opts, headers: { Authorization: 'Bearer ' + token } });
+  return r.status === 401 && retry && await refresh() ? api(path, opts, false) : r;
+}
+
+// ---------- likes ----------
+const liked = new Map();
+const hasScope = s => (store.get('scope') || '').split(' ').includes(s);
+function markHearts(id, on, burst) {
+  liked.set(id, on);
+  document.querySelectorAll(`.heart[data-id="${id}"]`).forEach(b => {
+    b.setAttribute('aria-pressed', on); b.textContent = on ? '♥' : '♡';
+    if (burst && on) { b.classList.remove('burst'); void b.offsetWidth; b.classList.add('burst'); }
+  });
+}
+async function toggleLike(it, e) {
+  if (!hasScope('user-library-modify'))
+    return say('To save likes to your Spotify, log in once more and allow it.', el('button', { textContent: 'Allow likes', onclick: startLogin }));
+  const on = !liked.get(it.id);
+  markHearts(it.id, on, true);
+  if (on) burst(e.clientX, e.clientY, 36, .6);
+  const r = await api('/me/library?uris=spotify:track:' + it.id, { method: on ? 'PUT' : 'DELETE' }); // the old /me/tracks endpoints 403 for dev-mode apps
+  if (!r.ok) { markHearts(it.id, !on); say(`Could not ${on ? 'like' : 'unlike'} that song (Spotify said ${r.status}).`); }
+}
+async function fillHearts(items) {
+  if (!hasScope('user-library-read')) return;
+  const ids = [...new Set(items.filter(i => i.type === 'track' && i.id).map(i => i.id))];
+  for (let i = 0; i < ids.length; i += 40) {
+    const chunk = ids.slice(i, i + 40), r = await api('/me/library/contains?uris=' + chunk.map(id => 'spotify:track:' + id).join(','));
+    if (!r.ok) return;
+    (await r.json()).forEach((on, j) => markHearts(chunk[j], on));
+  }
+}
+function acts(it) {
+  const box = el('div', { className: 'acts' });
+  if (it.type === 'track' && it.id) {
+    const h = el('button', { className: 'heart', textContent: liked.get(it.id) ? '♥' : '♡', ariaLabel: `Like ${it.name}`, onclick: e => toggleLike(it, e) });
+    h.dataset.id = it.id; h.setAttribute('aria-pressed', !!liked.get(it.id)); box.append(h);
+  }
+  if (it.id) box.append(el('button', { className: 'play', textContent: '▶', ariaLabel: `Play ${it.name}`, onclick: e => {
+    $('player').src = `https://open.spotify.com/embed/${it.type}/${it.id}?theme=0`; // official embed: full song if signed in, else 30s preview
+    $('player').classList.add('on'); document.querySelector('main').style.paddingBottom = '110px';
+    document.querySelectorAll('.play.on-air').forEach(b => { b.classList.remove('on-air'); b.textContent = '▶'; });
+    e.currentTarget.classList.add('on-air'); e.currentTarget.replaceChildren(el('span', { className: 'eq' }, el('i'), el('i'), el('i')));
+    document.querySelector('.hero')?.classList.add('spinning'); } }));
+  return box;
+}
+
+// ---------- listening history (from Spotify's privacy export) ----------
+// a row is [time ms, ms played, track, artist, spotify uri or null], sorted by time
+let hist = null;
 const nk = (track, artist) => `${track}|${artist}`.toLowerCase(); // match by name: Spotify relinks the same song under new ids
-let plays = (() => { try { return JSON.parse(store.get('plays')); } catch { return null; } })();
-const playsOf = it => plays ? (it.type === 'track' ? plays.t[nk(it.name, it.artists[0].name)] : plays.a[it.name.toLowerCase()]) || 0 : null;
-const sub = it => [it.type === 'track' && it.artists.map(a => a.name).join(', '), it.type === 'track' && mmss(it.duration_ms),
-  playsOf(it) != null && `${playsOf(it).toLocaleString()} plays`].filter(Boolean).join(' · ');
+function seasonOf(t) { const d = new Date(t), m = d.getMonth(); return m === 11 ? [d.getFullYear() + 1, 'winter'] : [d.getFullYear(), m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn']; }
+function indexRows(rows) {
+  const t = {}, a = {};
+  for (const r of rows) { const k = nk(r[2], r[3]), ak = r[3].toLowerCase(); t[k] = (t[k] || 0) + 1; a[ak] = (a[ak] || 0) + 1; }
+  return { rows, t, a, years: [...new Set(rows.map(r => new Date(r[0]).getFullYear()))], seasonYears: [...new Set(rows.map(r => seasonOf(r[0])[0]))] };
+}
+const playsOf = it => hist ? (it.type === 'track' ? hist.t[nk(it.name, it.artists[0].name)] : hist.a[it.name.toLowerCase()]) || 0 : null;
+function tally(rows, key = r => nk(r[2], r[3])) {
+  const m = new Map();
+  for (const r of rows) {
+    const k = key(r), e = m.get(k) || { n: 0, ms: 0, tr: r[2], ar: r[3], uri: null, first: r[0] };
+    e.n++; e.ms += r[1]; if (r[4]) e.uri = r[4]; m.set(k, e);
+  }
+  return [...m.values()].sort((x, y) => y.n - x.n);
+}
+const tallyArtists = rows => tally(rows, r => r[3].toLowerCase());
 
 async function readHistory(files) {
   const texts = [];
@@ -120,122 +368,231 @@ async function readHistory(files) {
     const zip = await JSZip.loadAsync(f);
     for (const z of Object.values(zip.files)) if (/Streaming_?History[^/]*\.json$/i.test(z.name)) texts.push(await z.async('string'));
   }
-  const t = {}, a = {}; let total = 0, first = '', last = '';
+  const ext = [], basic = [];
   for (const txt of texts) {
     let rows; try { rows = JSON.parse(txt); } catch { continue; }
     if (!Array.isArray(rows)) continue;
     for (const p of rows) { // extended export uses ts/ms_played/master_metadata_*, the basic one endTime/msPlayed/trackName
-      const track = p.master_metadata_track_name ?? p.trackName, artist = p.master_metadata_album_artist_name ?? p.artistName;
-      const ms = p.ms_played ?? p.msPlayed, ts = p.ts ?? p.endTime ?? '';
+      const track = p.master_metadata_track_name ?? p.trackName, artist = p.master_metadata_album_artist_name ?? p.artistName, ms = p.ms_played ?? p.msPlayed;
       if (!track || !artist || !(ms >= 30000)) continue; // podcasts have no track name; under 30 s isn't a play
-      t[nk(track, artist)] = (t[nk(track, artist)] || 0) + 1;
-      a[artist.toLowerCase()] = (a[artist.toLowerCase()] || 0) + 1;
-      total++; if (!first || ts < first) first = ts; if (ts > last) last = ts;
+      if (p.ts) ext.push([Date.parse(p.ts), ms, track, artist, p.spotify_track_uri || null]);
+      else if (p.endTime) basic.push([Date.parse(p.endTime.replace(' ', 'T') + 'Z'), ms, track, artist, null]); // basic export times are UTC
     }
   }
-  return { t, a, total, first: first.slice(0, 10), last: last.slice(0, 10) };
+  return (ext.length ? ext : basic).filter(r => r[0] === r[0]).sort((x, y) => x[0] - y[0]); // both exports overlap; the extended one is complete
 }
+
+function idb(mode, fn) {
+  return new Promise((ok, no) => {
+    const o = indexedDB.open('spotify-top', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('kv');
+    o.onerror = () => no(o.error);
+    o.onsuccess = () => { const tx = o.result.transaction('kv', mode), req = fn(tx.objectStore('kv')); tx.oncomplete = () => ok(req.result); tx.onerror = () => no(tx.error); };
+  });
+}
+const ready = idb('readonly', s => s.get('rows')).then(rows => { if (rows?.length) hist = indexRows(rows); }, () => {}).then(histInfo);
+
 function histInfo() {
-  $('histInfo').replaceChildren(plays
-    ? `${plays.total.toLocaleString()} plays loaded, ${plays.first} to ${plays.last} (counts are all-time)`
+  $('histInfo').replaceChildren(hist
+    ? `${hist.rows.length.toLocaleString()} plays loaded, ${fmtDate(hist.rows[0][0])} to ${fmtDate(hist.rows.at(-1)[0])}`
     : el('span', {}, 'Request "Extended streaming history" at ', el('a', { href: 'https://www.spotify.com/account/privacy/', target: '_blank', rel: 'noopener', textContent: 'spotify.com/account/privacy' }), ', then load the zip here.'));
 }
 $('histBtn').onclick = () => $('hist').click();
 $('hist').onchange = async e => {
   $('histInfo').textContent = 'Reading your history…';
   try {
-    const h = await readHistory([...e.target.files]);
-    if (!h.total) { histInfo(); return $('msg').textContent = 'No song plays found in those files. Pick the zip or the Streaming_History JSON files.'; }
-    plays = h; store.set('plays', JSON.stringify(h)); $('msg').textContent = ''; histInfo(); load();
-  } catch (err) { histInfo(); $('msg').textContent = 'Could not read that file: ' + err.message; }
+    const rows = await readHistory([...e.target.files]);
+    if (!rows.length) { histInfo(); return say('No song plays found in those files. Pick the zip or the Streaming_History JSON files.'); }
+    hist = indexRows(rows); say('');
+    await idb('readwrite', s => s.put(rows, 'rows')).catch(() => say("Loaded, but your browser wouldn't save it, so you'll need to load it again next visit."));
+    histInfo(); draw();
+  } catch (err) { histInfo(); say('Could not read that file: ' + err.message); }
   e.target.value = '';
 };
-histInfo();
 
-$('login').onclick = async () => {
-  const own = $('cid').value.trim();
-  store.set('own', own);
-  const cid = own || DEFAULT_CID;
-  store.set('cid', cid);
-  const verifier = b64url(crypto.getRandomValues(new Uint8Array(64)));
-  sessionStorage.setItem('ver', verifier);
-  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-  location = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
-    client_id: cid, response_type: 'code', redirect_uri: REDIRECT, scope: 'user-top-read',
-    code_challenge_method: 'S256', code_challenge: challenge });
-};
-
-async function tokenReq(params) {
-  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ client_id: store.get('cid') || DEFAULT_CID, ...params }) });
-  const j = await r.json();
-  if (!j.access_token) throw new Error(j.error_description || j.error || 'token request failed');
-  store.set('tok', token = j.access_token);
-  if (j.refresh_token) store.set('rt', j.refresh_token); // Spotify may rotate it
-}
-const exchange = code => tokenReq({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT, code_verifier: sessionStorage.getItem('ver') });
-const refresh = () => store.get('rt') ? tokenReq({ grant_type: 'refresh_token', refresh_token: store.get('rt') }).then(() => true, () => false) : false;
-function logout(msg) { store.set('tok', ''); store.set('rt', ''); token = null; show(msg); }
-
-function stat(value, label, pct) {
-  const s = el('div', { className: 'stat' }, el('b', { textContent: value, title: value }), el('span', { textContent: label }));
-  if (pct != null) { const i = el('i'); s.append(el('div', { className: 'bar' }, i)); requestAnimationFrame(() => requestAnimationFrame(() => i.style.width = pct + '%')); }
-  return s;
-}
-
-function render(items) {
-  const [top, ...rest] = items;
-  $('hero').hidden = !top; $('hero').replaceChildren(); $('stats').replaceChildren(); $('list').replaceChildren();
-  if (!top) return;
-  const cover = img(top)[0]?.url;
-  $('bg').style.backgroundImage = cover ? `url("${cover}")` : ''; $('bg').classList.toggle('on', !!cover);
-  $('hero').append(el('img', { src: cover || '', alt: '' }),
-    el('div', {}, el('div', { className: 'tag', textContent: `Your #1 ${type === 'tracks' ? 'song' : 'artist'}` }),
-      el('h2', {}, el('a', { href: top.external_urls.spotify, target: '_blank', rel: 'noopener', textContent: top.name })),
-      el('small', { textContent: sub(top) })), playBtn(top));
-
-  const pops = items.map(i => i.popularity).filter(p => p != null);
-  const avg = pops.length ? Math.round(pops.reduce((a, b) => a + b, 0) / pops.length) : null;
-  if (type === 'tracks') {
-    const count = {};
-    for (const t of items) for (const a of t.artists) count[a.name] = (count[a.name] || 0) + 1;
-    const [fav, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
-    const mins = Math.round(items.reduce((a, t) => a + t.duration_ms, 0) / 60000);
-    $('stats').append(stat(`${Math.floor(mins / 60)}h ${mins % 60}m`, `to play all ${items.length} back to back`),
-                      stat(fav, `owns ${n} of your ${items.length} spots`, n / items.length * 100));
-  }
-  if (avg != null) $('stats').append(stat(`${avg}/100`, avg > 70 ? 'mainstream score: radio-ready' : avg > 45 ? 'mainstream score: balanced' : 'mainstream score: deep cuts', avg));
-  [...$('stats').children].forEach((s, i) => s.style.animationDelay = i * 80 + 'ms');
-
-  rest.forEach((it, i) => {
-    $('list').append(el('li', { style: `animation-delay:${Math.min(i * 35, 1200)}ms` },
-      el('img', { src: img(it).at(-1)?.url || '', alt: '', loading: 'lazy' }), // last = smallest size
-      el('div', { className: 'txt' }, el('a', { href: it.external_urls.spotify, target: '_blank', rel: 'noopener', textContent: it.name }),
-        el('small', { textContent: sub(it) })), playBtn(it)));
+// history entries -> track objects with covers; dev-mode apps get 403 on the batch /tracks?ids, so one call per song, cached
+const trackCache = new Map();
+async function toItems(entries) {
+  const idOf = e => e.uri?.split(':')[2];
+  const ids = [...new Set(entries.map(idOf).filter(id => id && !trackCache.has(id)))];
+  let failed = false;
+  const worker = async () => { for (let id; !failed && (id = ids.shift());) {
+    const r = await api('/tracks/' + id);
+    if (r.ok) trackCache.set(id, await r.json()); else failed = true; // covers are a bonus; fall back to plain names
+  } };
+  await Promise.all(Array.from({ length: 8 }, worker));
+  return entries.map(e => {
+    const id = idOf(e);
+    return { ...(trackCache.get(id) || { type: 'track', id, name: e.tr, artists: [{ name: e.ar }], album: { images: [] },
+      external_urls: { spotify: id ? 'https://open.spotify.com/track/' + id : 'https://open.spotify.com/search/' + encodeURIComponent(e.tr + ' ' + e.ar) } }),
+      n: e.n, extra: e.extra };
   });
 }
+const needHist = what => [el('div', { className: 'empty' },
+  el('h3', { textContent: what }),
+  el('p', { textContent: "This one is built from your full listening history, which only Spotify's data export has. Request \"Extended streaming history\" at spotify.com/account/privacy; Spotify emails you a zip, usually within a few days." }),
+  el('button', { className: 'on', textContent: 'Load my listening history', onclick: () => $('hist').click() }))];
 
-async function load(retry = true) {
-  const r = await fetch(`https://api.spotify.com/v1/me/top/${type}?limit=50&time_range=${range}`, { headers: { Authorization: 'Bearer ' + token } });
-  if (r.status === 401) return retry && await refresh() ? load(false) : logout('Login expired, log in again.');
+// ---------- shared list layout ----------
+const sub = it => [it.type === 'track' && it.artists.map(a => a.name).join(', '), it.duration_ms && mmss(it.duration_ms), it.extra,
+  (it.n ?? playsOf(it)) != null && `${(it.n ?? playsOf(it)).toLocaleString()} plays`].filter(Boolean).join(' · ');
+const link = it => el('a', { href: it.external_urls.spotify, target: '_blank', rel: 'noopener', textContent: it.name });
+function listView(items, tag, stats = []) {
+  const [top, ...rest] = items;
+  setBg(img(top)[0]?.url);
+  stats.forEach((s, i) => s.style.animationDelay = i * 80 + 'ms');
+  fillHearts(items);
+  return [
+    el('section', { className: 'hero tilt' + ($('player').classList.contains('on') ? ' spinning' : '') },
+      el('div', { className: 'cover' }, el('div', { className: 'vinyl' }), el('img', { src: img(top)[0]?.url || '', alt: '' })),
+      el('div', { className: 'txt' }, el('div', { className: 'tag', textContent: tag }), el('h2', {}, link(top)), el('small', { textContent: sub(top) })), acts(top)),
+    el('section', { className: 'stats' }, ...stats),
+    el('ol', {}, ...rest.map((it, i) => el('li', { style: `animation-delay:${Math.min(i * 35, 1200)}ms` },
+      el('img', { src: img(it).at(-1)?.url || '', alt: '', loading: 'lazy' }), // last = smallest size
+      el('div', { className: 'txt' }, link(it), el('small', { textContent: sub(it) })), acts(it))))];
+}
+
+// ---------- views ----------
+async function viewTop() {
+  $('controls').append(seg([['tracks', 'Tracks'], ['artists', 'Artists']], type, v => { type = v; draw(); }),
+    seg([['short_term', '4 weeks'], ['medium_term', '6 months'], ['long_term', '~1 year+']], range, v => { range = v; draw(); }));
+  const r = await api(`/me/top/${type}?limit=50&time_range=${range}`);
+  if (r.status === 401) return logout('Login expired, log in again.');
   if (r.status === 403) { // dev-mode apps only serve accounts on the owner's User Management list
     logout("Your Spotify account isn't on this app's guest list yet. Ask the owner to add you, or use your own Spotify app below.");
     return document.querySelector('details').open = true;
   }
   const j = await r.json();
-  if (!r.ok) return $('msg').textContent = `Spotify said: ${j.error?.message || r.status}`;
-  $('msg').textContent = j.items.length ? '' : 'No data for this range yet.';
-  render(j.items);
+  if (!r.ok) return say(`Spotify said: ${j.error?.message || r.status}`);
+  if (!j.items.length) return [el('p', { className: 'empty', textContent: 'No data for this range yet.' })];
+  const stats = [];
+  if (type === 'tracks') {
+    const count = {};
+    for (const t of j.items) for (const a of t.artists) count[a.name] = (count[a.name] || 0) + 1;
+    const [fav, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
+    const m = Math.round(j.items.reduce((a, t) => a + t.duration_ms, 0) / 60000);
+    stats.push(stat(`${Math.floor(m / 60)}h ${m % 60}m`, `to play all ${j.items.length} back to back`), stat(fav, `owns ${n} of your ${j.items.length} spots`, n / j.items.length * 100));
+  }
+  return listView(j.items, `Your #1 ${type === 'tracks' ? 'song' : 'artist'}`, stats);
 }
 
+let sy, ss;
+async function viewSeasons(my) {
+  if (!hist) return needHist('Top songs per season');
+  if (!sy || !hist.seasonYears.includes(sy)) [sy, ss] = seasonOf(hist.rows.at(-1)[0]);
+  $('controls').append(el('div', { className: 'row' }, pickList([...hist.seasonYears].reverse(), sy, v => { sy = v; draw(); }, 'Year'),
+    seg([['winter', '❄ Winter'], ['spring', '✿ Spring'], ['summer', '☀ Summer'], ['autumn', '🍂 Autumn']], ss, v => { ss = v; draw(); })));
+  const [y0, m0] = { winter: [sy - 1, 11], spring: [sy, 2], summer: [sy, 5], autumn: [sy, 8] }[ss];
+  const from = new Date(y0, m0, 1), to = new Date(y0, m0 + 3, 1);
+  const rows = hist.rows.filter(r => r[0] >= +from && r[0] < +to), label = `${cap(ss)} ${sy}`;
+  const span = el('p', { className: 'range', textContent: `${from.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })} to ${new Date(to - 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}` });
+  if (!rows.length) return [span, el('p', { className: 'empty', textContent: `No plays in ${label}.` })];
+  const songs = tally(rows), artist = tallyArtists(rows)[0], items = await toItems(songs.slice(0, 50));
+  if (my !== seq) return;
+  return [span, ...listView(items, `Your #1 song of ${label}`, [stat(mins(rows), 'minutes listened'), stat(artist.ar, `top artist, ${artist.n.toLocaleString()} plays`), stat(songs.length, 'different songs')])];
+}
+
+let wy;
+async function viewWrapped(my) {
+  if (!hist) return needHist('Your own Wrapped');
+  if (!hist.years.includes(wy)) wy = hist.years.at(-1);
+  $('controls').append(el('div', { className: 'row' }, pickList([...hist.years].reverse(), wy, v => { wy = v; draw(); }, 'Year')));
+  const rows = hist.rows.filter(r => new Date(r[0]).getFullYear() === wy);
+  const songs = tally(rows), artists = tallyArtists(rows), top5 = await toItems(songs.slice(0, 5));
+  if (my !== seq) return;
+  const days = tally(rows, r => new Date(r[0]).toDateString()).sort((x, y) => y.ms - x.ms)[0];
+  const hours = Array(24).fill(0); for (const r of rows) hours[new Date(r[0]).getHours()]++;
+  const peak = hours.indexOf(Math.max(...hours));
+  const who = peak >= 5 && peak < 12 ? 'Early bird' : peak < 18 && peak >= 12 ? 'Daytime listener' : peak >= 18 && peak < 23 ? 'Evening person' : 'Night owl';
+  setBg(img(top5[0])[0]?.url);
+  const big = n => { const b = el('div', { className: 'big' }); typeof n === 'number' ? countUp(b, n) : b.textContent = n; return b; };
+  const cards = [ // built when shown so their count-ups start on screen
+    () => [el('h3', { textContent: `Your ${wy} in music` }), big(mins(rows)), el('p', { textContent: 'minutes of music' })],
+    () => [el('h3', { textContent: 'Your top artist' }), big(artists[0].ar), el('p', { textContent: `${artists[0].n.toLocaleString()} plays, ${Math.round(artists[0].ms / 60000).toLocaleString()} minutes` })],
+    () => [el('h3', { textContent: 'Your top songs' }), ...top5.map((it, i) => el('div', { className: 'mini', style: `animation-delay:${i * 120}ms` },
+      el('b', { textContent: i + 1 }), el('img', { src: img(it).at(-1)?.url || '', alt: '' }), el('div', { className: 'txt' }, link(it), el('small', { textContent: `${it.n.toLocaleString()} plays` }))))],
+    () => [el('h3', { textContent: 'Your biggest day' }), big(new Date(days.first).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })), el('p', { textContent: `${Math.round(days.ms / 60000).toLocaleString()} minutes in one day` })],
+    () => [el('h3', { textContent: 'You are a' }), big(who), el('p', { textContent: `Most of your plays land around ${peak}:00` })],
+    () => [el('h3', { textContent: 'Your range' }), big(songs.length), el('p', { textContent: `different songs by ${artists.length.toLocaleString()} artists` })]];
+  const colors = ['#1db954,#0b4d2a', '#e91e63,#4a0d2a', '#7c4dff,#1f1250', '#ff9800,#5a2a00', '#00bcd4,#05384a', '#f44336,#3d0b0b'];
+  const bars = el('div', { className: 'bars' }, ...cards.map(() => el('i'))), stage = el('div');
+  const story = el('div', { className: 'story' }, bars, stage);
+  let i = 0;
+  const go = n => {
+    i = Math.max(0, Math.min(cards.length - 1, n));
+    [...bars.children].forEach((b, j) => { b.className = j < i ? 'done' : ''; });
+    void bars.offsetWidth; if (i < cards.length - 1) bars.children[i].className = 'run'; else bars.children[i].className = 'done';
+    story.style.background = `linear-gradient(160deg, ${colors[i]} 70%, #111)`;
+    stage.replaceChildren(el('div', { className: 'card', onclick: () => go(i + 1) }, ...cards[i]()));
+    if (i === 0 || i === cards.length - 1) requestAnimationFrame(() => { const r = story.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + 80, 140); });
+  };
+  bars.addEventListener('animationend', () => go(i + 1));
+  story.append(el('div', { className: 'ctl' }, el('button', { textContent: '‹ Back', onclick: () => go(i - 1) }), el('button', { textContent: 'Next ›', onclick: () => go(i + 1) })));
+  stage.style.flex = '1'; stage.style.display = 'flex';
+  go(0);
+  return [story];
+}
+
+let cy = 'all';
+async function viewClock(my) {
+  if (!hist) return needHist('Your listening clock');
+  $('controls').append(el('div', { className: 'row' }, pickList(['all', ...[...hist.years].reverse()], cy, v => { cy = v; draw(); }, 'Year')));
+  const rows = cy === 'all' ? hist.rows : hist.rows.filter(r => new Date(r[0]).getFullYear() === cy);
+  const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], grid = DAYS.map(() => Array(24).fill(0));
+  for (const r of rows) { const d = new Date(r[0]); grid[(d.getDay() + 6) % 7][d.getHours()]++; }
+  const max = Math.max(1, ...grid.flat()), byHour = grid[0].map((_, h) => grid.reduce((s, d) => s + d[h], 0)), byDay = grid.map(d => d.reduce((a, b) => a + b, 0));
+  const heat = el('div', { className: 'heat', role: 'img', ariaLabel: 'Plays by weekday and hour' }, el('span'),
+    ...byHour.map((_, h) => el('span', { textContent: h % 6 ? '' : h })),
+    ...grid.flatMap((day, d) => [el('span', { textContent: DAYS[d] }), ...day.map((n, h) =>
+      el('div', { className: 'cell', title: `${DAYS[d]} ${h}:00, ${n.toLocaleString()} plays`, style: `--v:${n / max};animation-delay:${(d * 24 + h) * 4}ms` }))]));
+  const parts = [['Mornings', 5, 12], ['Afternoons', 12, 18], ['Evenings', 18, 23], ['Nights', 23, 5]];
+  const tops = parts.map(([, a, b]) => tally(rows.filter(r => { const h = new Date(r[0]).getHours(); return a < b ? h >= a && h < b : h >= a || h < b; }))[0]).map(e => e || null);
+  const items = await toItems(tops.filter(Boolean));
+  if (my !== seq) return;
+  let k = 0;
+  const cards = parts.map(([name, a, b], i) => { const it = tops[i] && items[k++];
+    return el('div', { className: 'part tilt', style: `animation-delay:${300 + i * 90}ms` }, el('div', { className: 'tag', textContent: `${name} ${a}:00 to ${b}:00` }),
+      ...(it ? [el('img', { src: img(it)[0]?.url || '', alt: '' }), el('div', { className: 'txt' }, link(it), el('small', { textContent: `${it.artists[0].name} · ${it.n.toLocaleString()} plays` }))] : [el('p', { textContent: 'Nothing yet' })])); });
+  setBg(img(items[0] || {})[0]?.url);
+  const stats = [stat(`${byHour.indexOf(Math.max(...byHour))}:00`, 'your busiest hour'), stat(DAYS[byDay.indexOf(Math.max(...byDay))], 'your busiest day'), stat(rows.length, 'plays counted')];
+  stats.forEach((s, i) => s.style.animationDelay = i * 80 + 'ms');
+  fillHearts(items);
+  return [el('section', { className: 'stats' }, ...stats), heat, el('div', { className: 'parts' }, ...cards)];
+}
+
+async function viewFirsts(my) {
+  if (!hist) return needHist('Firsts and streaks');
+  const rows = hist.rows, songs = tally(rows);
+  let best = { n: 0 }, run = 0;
+  rows.forEach((r, i) => { run = i && nk(r[2], r[3]) === nk(rows[i - 1][2], rows[i - 1][3]) ? run + 1 : 1; if (run > best.n) best = { n: run, tr: r[2], t: r[0] }; });
+  const dayNo = t => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
+  const days = [...new Set(rows.map(r => dayNo(r[0])))];
+  let streak = 1, cur = 1; for (let i = 1; i < days.length; i++) { cur = days[i] === days[i - 1] + 1 ? cur + 1 : 1; streak = Math.max(streak, cur); }
+  const items = await toItems(songs.slice(0, 50).map(e => ({ ...e, extra: `since ${fmtDate(e.first)}` })));
+  if (my !== seq) return;
+  return listView(items, 'Your all-time #1 song', [stat(fmtDate(rows[0][0]), `your first play: ${rows[0][2]}`), stat(`${best.n}× in a row`, `${best.tr}, ${fmtDate(best.t)}`), stat(`${streak} days`, 'longest daily listening streak')]);
+}
+
+const VIEWS = [['top', 'Top', viewTop], ['seasons', 'Seasons', viewSeasons], ['wrapped', 'Wrapped', viewWrapped], ['clock', 'Time of day', viewClock], ['firsts', 'Firsts', viewFirsts]];
+let navDir = 0; // slide the new view in from the side of the tab you picked
+async function draw() {
+  const my = ++seq, idx = v => VIEWS.findIndex(x => x[0] === v);
+  $('nav').replaceChildren(...VIEWS.map(([v, label]) => el('button', { textContent: label, className: v === view ? 'on' : '',
+    onclick: () => { navDir = Math.sign(idx(v) - idx(view)); view = v; draw(); } })));
+  $('controls').replaceChildren();
+  const out = await VIEWS.find(v => v[0] === view)[2](my);
+  if (my !== seq || !Array.isArray(out)) return;
+  $('view').replaceChildren(...out);
+  $('view').style.setProperty('--dir', navDir); navDir = 0;
+  $('view').classList.remove('enter'); void $('view').offsetWidth; $('view').classList.add('enter');
+}
+
+$('login').onclick = startLogin;
 $('logout').onclick = () => logout();
-function show(msg) { $('setup').hidden = !!token; $('app').hidden = !token; $('msg').textContent = msg || ''; if (token) load(); }
-
-for (const [box, set] of [['types', b => type = b.dataset.t], ['ranges', b => range = b.dataset.r]])
-  $(box).onclick = e => { const b = e.target.closest('button'); if (!b) return;
-    $(box).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); set(b); load(); };
-
+function show(msg) {
+  $('setup').hidden = !!token; $('app').hidden = $('logout').hidden = !token; say(msg || '');
+  if (token) ready.then(draw);
+}
 const q = new URLSearchParams(location.search);
 history.replaceState(null, '', REDIRECT);
 if (q.get('error')) show('Spotify login refused: ' + q.get('error'));
