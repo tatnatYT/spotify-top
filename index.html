@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<title>Spotify Top</title>
+<style>
+  :root { --green: #1db954; --card: rgba(255,255,255,.06); --line: rgba(255,255,255,.1); }
+  * { box-sizing: border-box; }
+  body { font: 15px system-ui, sans-serif; background: #0b0b0b; color: #eee; margin: 0; min-height: 100vh; overflow-x: hidden; }
+  #bg { position: fixed; inset: -10%; background: center/cover; filter: blur(70px) saturate(1.6) brightness(.45); opacity: 0; transition: opacity 1s, background-image 1s; z-index: -1; animation: drift 30s ease-in-out infinite alternate; }
+  #bg.on { opacity: 1; }
+  @keyframes drift { to { transform: scale(1.15) rotate(4deg); } }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 34px; margin: 0 0 16px; letter-spacing: -1px; background: linear-gradient(90deg, #fff, var(--green), #fff); background-size: 200%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 6s linear infinite; }
+  @keyframes shine { to { background-position: -200% 0; } }
+  input, button { font: inherit; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: #eee; cursor: pointer; transition: transform .15s, background .25s, color .25s; }
+  button:hover { transform: translateY(-2px); } button:active { transform: scale(.96); }
+  button.on, #login { background: var(--green); color: #000; border-color: var(--green); font-weight: 600; }
+  input { cursor: text; }
+  code { background: var(--card); padding: 2px 8px; border-radius: 6px; user-select: all; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  a { color: inherit; text-decoration: none; } a:hover { color: var(--green); text-decoration: underline; }
+  small { color: #aaa; }
+
+  #hero { display: flex; gap: 20px; align-items: center; margin: 22px 0; padding: 18px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); backdrop-filter: blur(10px); }
+  #hero img { width: 140px; height: 140px; border-radius: 14px; object-fit: cover; box-shadow: 0 16px 40px rgba(0,0,0,.6); animation: pop .6s cubic-bezier(.2,1.4,.4,1) both, float 5s ease-in-out .6s infinite; }
+  @keyframes pop { from { transform: scale(.6) rotate(-8deg); opacity: 0; } }
+  @keyframes float { 50% { transform: translateY(-6px) rotate(1deg); } }
+  #hero .tag { color: var(--green); font-weight: 700; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+  #hero h2 { font-size: 28px; margin: 4px 0; line-height: 1.1; }
+
+  #stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .stat { padding: 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); animation: rise .5s both; }
+  .stat b { display: block; font-size: 22px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stat span { font-size: 12px; color: #aaa; }
+  .bar { height: 5px; border-radius: 9px; background: var(--line); margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--green); width: 0; transition: width 1.2s cubic-bezier(.2,.8,.2,1) .3s; }
+
+  ol { list-style: none; padding: 0; margin: 0; counter-reset: n 1; }
+  li { counter-increment: n; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; animation: rise .45s both; transition: background .2s, transform .2s; }
+  li::before { content: counter(n); width: 26px; text-align: right; color: #888; font-variant-numeric: tabular-nums; font-weight: 600; }
+  li:nth-child(-n+3)::before { color: var(--green); }
+  li:hover { background: var(--card); transform: translateX(6px); }
+  li img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: #222; flex: none; transition: transform .2s; }
+  li:hover img { transform: scale(1.12) rotate(-3deg); }
+  li .txt { min-width: 0; } li .txt a { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  #msg { color: #f88; }
+  .play { flex: none; width: 36px; height: 36px; padding: 0; margin-left: auto; opacity: 0; }
+  li:hover .play, li:focus-within .play, #hero .play { opacity: 1; }
+  #hero .play { width: 48px; height: 48px; font-size: 18px; background: var(--green); color: #000; }
+  #player { position: fixed; left: 50%; bottom: 12px; width: min(720px, calc(100% - 32px)); height: 80px; border: 0; border-radius: 12px; transform: translate(-50%, 140%); transition: transform .5s cubic-bezier(.2,1.2,.4,1); box-shadow: 0 10px 40px rgba(0,0,0,.7); }
+  #player.on { transform: translate(-50%, 0); }
+  @media (hover: none) { .play { opacity: 1; } }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+  li .txt { flex: 1; } li .txt small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 480px) {
+    h1 { font-size: 28px; } #hero { gap: 14px; padding: 14px; } #hero img { width: 88px; height: 88px; } #hero h2 { font-size: 21px; }
+    #stats { grid-template-columns: 1fr 1fr; } .stat b { font-size: 18px; }
+    li { gap: 10px; padding: 7px 4px; } li::before { width: 18px; } li img { width: 40px; height: 40px; } li:hover { transform: none; }
+    #player { bottom: calc(8px + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<main>
+<h1>Spotify Top</h1>
+<div id="setup">
+  <p>See your top songs and artists from the last month, half year and beyond.</p>
+  <button id="login" style="font-size:17px;padding:14px 28px">Log in with Spotify</button>
+  <details style="margin-top:22px;color:#aaa">
+    <summary>Use your own Spotify app</summary>
+    <p>Redirect URI to add in your app: <code id="uri"></code></p>
+    <input id="cid" placeholder="Your Client ID (optional)" size="34" aria-label="Client ID">
+  </details>
+</div>
+<div id="app" hidden>
+  <div class="row" id="types"><button data-t="tracks" class="on">Tracks</button><button data-t="artists">Artists</button></div>
+  <div class="row" id="ranges"><button data-r="short_term" class="on">4 weeks</button><button data-r="medium_term">6 months</button><button data-r="long_term">~1 year+</button></div>
+  <section id="hero" hidden></section>
+  <section id="stats"></section>
+  <ol id="list"></ol>
+</div>
+<p id="msg" role="status"></p>
+</main>
+<iframe id="player" title="Spotify player" allow="autoplay; encrypted-media; clipboard-write" loading="lazy"></iframe>
+<script>
+const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, ''); // one URI for "/" and "/index.html"
+const $ = id => document.getElementById(id);
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+                set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+$('uri').textContent = REDIRECT;
+const DEFAULT_CID = '9076d83d8f404b4899d21d5b97430343'; // public by design in PKCE; the secret is never used
+$('cid').value = store.get('own') || '';
+let token = sessionStorage.getItem('tok'), type = 'tracks', range = 'short_term';
+
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const mmss = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const img = it => ((type === 'tracks' ? it.album.images : it.images) || []);
+const playBtn = it => el('button', { className: 'play', textContent: '▶', ariaLabel: `Play ${it.name}`, onclick: () => {
+  $('player').src = `https://open.spotify.com/embed/${it.type}/${it.id}?theme=0`; // official embed: full song if signed in, else 30s preview
+  $('player').classList.add('on'); document.querySelector('main').style.paddingBottom = '110px'; } });
+const sub = it => type === 'tracks' ? `${it.artists.map(a => a.name).join(', ')} · ${mmss(it.duration_ms)}` : '';
+
+$('login').onclick = async () => {
+  const own = $('cid').value.trim();
+  store.set('own', own);
+  const cid = own || DEFAULT_CID;
+  store.set('cid', cid);
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(64)));
+  sessionStorage.setItem('ver', verifier);
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  location = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
+    client_id: cid, response_type: 'code', redirect_uri: REDIRECT, scope: 'user-top-read',
+    code_challenge_method: 'S256', code_challenge: challenge });
+};
+
+async function exchange(code) {
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: store.get('cid'), grant_type: 'authorization_code', code,
+      redirect_uri: REDIRECT, code_verifier: sessionStorage.getItem('ver') }) });
+  const j = await r.json();
+  if (!j.access_token) throw new Error(j.error_description || j.error || 'token exchange failed');
+  sessionStorage.setItem('tok', token = j.access_token);
+}
+
+function stat(value, label, pct) {
+  const s = el('div', { className: 'stat' }, el('b', { textContent: value, title: value }), el('span', { textContent: label }));
+  if (pct != null) { const i = el('i'); s.append(el('div', { className: 'bar' }, i)); requestAnimationFrame(() => requestAnimationFrame(() => i.style.width = pct + '%')); }
+  return s;
+}
+
+function render(items) {
+  const [top, ...rest] = items;
+  $('hero').hidden = !top; $('hero').replaceChildren(); $('stats').replaceChildren(); $('list').replaceChildren();
+  if (!top) return;
+  const cover = img(top)[0]?.url;
+  $('bg').style.backgroundImage = cover ? `url("${cover}")` : ''; $('bg').classList.toggle('on', !!cover);
+  $('hero').append(el('img', { src: cover || '', alt: '' }),
+    el('div', {}, el('div', { className: 'tag', textContent: `Your #1 ${type === 'tracks' ? 'song' : 'artist'}` }),
+      el('h2', {}, el('a', { href: top.external_urls.spotify, target: '_blank', rel: 'noopener', textContent: top.name })),
+      el('small', { textContent: sub(top) })), playBtn(top));
+
+  const pops = items.map(i => i.popularity).filter(p => p != null);
+  const avg = pops.length ? Math.round(pops.reduce((a, b) => a + b, 0) / pops.length) : null;
+  if (type === 'tracks') {
+    const count = {};
+    for (const t of items) for (const a of t.artists) count[a.name] = (count[a.name] || 0) + 1;
+    const [fav, n] = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
+    const mins = Math.round(items.reduce((a, t) => a + t.duration_ms, 0) / 60000);
+    $('stats').append(stat(`${Math.floor(mins / 60)}h ${mins % 60}m`, `to play all ${items.length} back to back`),
+                      stat(fav, `owns ${n} of your ${items.length} spots`, n / items.length * 100));
+  }
+  if (avg != null) $('stats').append(stat(`${avg}/100`, avg > 70 ? 'mainstream score: radio-ready' : avg > 45 ? 'mainstream score: balanced' : 'mainstream score: deep cuts', avg));
+  [...$('stats').children].forEach((s, i) => s.style.animationDelay = i * 80 + 'ms');
+
+  rest.forEach((it, i) => {
+    $('list').append(el('li', { style: `animation-delay:${Math.min(i * 35, 1200)}ms` },
+      el('img', { src: img(it).at(-1)?.url || '', alt: '', loading: 'lazy' }), // last = smallest size
+      el('div', { className: 'txt' }, el('a', { href: it.external_urls.spotify, target: '_blank', rel: 'noopener', textContent: it.name }),
+        el('small', { textContent: sub(it) })), playBtn(it)));
+  });
+}
+
+async function load() {
+  const r = await fetch(`https://api.spotify.com/v1/me/top/${type}?limit=50&time_range=${range}`, { headers: { Authorization: 'Bearer ' + token } });
+  if (r.status === 401) { sessionStorage.removeItem('tok'); token = null; return show('Login expired, log in again.'); }
+  const j = await r.json();
+  if (!r.ok) return $('msg').textContent = `Spotify said: ${j.error?.message || r.status}`;
+  $('msg').textContent = j.items.length ? '' : 'No data for this range yet.';
+  render(j.items);
+}
+
+function show(msg) { $('setup').hidden = !!token; $('app').hidden = !token; $('msg').textContent = msg || ''; if (token) load(); }
+
+for (const [box, set] of [['types', b => type = b.dataset.t], ['ranges', b => range = b.dataset.r]])
+  $(box).onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    $(box).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); set(b); load(); };
+
+const q = new URLSearchParams(location.search);
+history.replaceState(null, '', REDIRECT);
+if (q.get('error')) show('Spotify login refused: ' + q.get('error'));
+else if (q.get('code')) exchange(q.get('code')).then(() => show(), e => show(e.message));
+else show();
+</script>
+</body>
+</html>
