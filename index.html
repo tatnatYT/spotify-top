@@ -30,6 +30,13 @@
   #msg { color: #f88; } #msg button { margin-left: 8px; }
   .empty { padding: 30px 20px; text-align: center; border-radius: 20px; background: var(--card); border: 1px dashed var(--line); }
   .range { color: #aaa; margin: 4px 0 0; }
+  .guide { margin-top: 22px; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); color: #ccc; }
+  .guide summary { cursor: pointer; font-weight: 600; color: #eee; }
+  .guide a { color: var(--green); text-decoration: underline; }
+  .step { display: flex; gap: 12px; margin: 14px 0; }
+  .step > b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--green); color: #000; display: grid; place-items: center; font-size: 13px; }
+  .step > div { min-width: 0; flex: 1; } .step code { overflow-wrap: anywhere; }
+  .step input { flex: 1 1 220px; min-width: 0; }
 
   #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
   #view.enter { animation: viewIn .5s cubic-bezier(.2,.8,.2,1); }
@@ -141,10 +148,17 @@
 <div id="setup">
   <p>Your top songs and artists, your own Wrapped, top songs per season, your listening clock and more.</p>
   <button id="login" style="font-size:17px;padding:14px 28px">Log in with Spotify</button>
-  <details style="margin-top:22px;color:#aaa">
-    <summary>Use your own Spotify app</summary>
-    <p>Redirect URI to add in your app: <code id="uri"></code></p>
-    <input id="cid" placeholder="Your Client ID (optional)" size="34" aria-label="Client ID">
+  <details class="guide">
+    <summary>Can't log in? Use your own free Spotify app (about 3 minutes)</summary>
+    <p>Spotify only lets a few invited people use the site's app. With your own app, which is free and only for you, you always get in.</p>
+    <div class="step"><b>1</b><div>Open <a href="https://developer.spotify.com/dashboard/create" target="_blank" rel="noopener">Spotify's Create app page</a> and log in with your normal Spotify account. Accept the developer terms if it asks.</div></div>
+    <div class="step"><b>2</b><div>Give it any name and description, for example "My Top Stats".</div></div>
+    <div class="step"><b>3</b><div>Under <i>Redirect URIs</i>, paste this exact address and click <i>Add</i>:
+      <div class="row"><code id="uri"></code><button id="copyUri" type="button">Copy</button></div></div></div>
+    <div class="step"><b>4</b><div>Tick <i>Web API</i>, tick the terms box and click <i>Save</i>.</div></div>
+    <div class="step"><b>5</b><div>On your app's page, copy the <i>Client ID</i> and paste it here:
+      <div class="row"><input id="cid" placeholder="Client ID (32 letters and numbers)" size="34" aria-label="Your Client ID" autocomplete="off" spellcheck="false"><button id="ownLogin" type="button" class="on">Log in with my app</button></div></div></div>
+    <p><small>The site remembers it, so this is a one-time setup. You never need the Client Secret.</small></p>
   </details>
 </div>
 <div id="app" hidden>
@@ -493,7 +507,7 @@ async function viewTop() {
   const r = await api(`/me/top/${type}?limit=50&time_range=${range}`);
   if (r.status === 401) return logout('Login expired, log in again.');
   if (r.status === 403) { // dev-mode apps only serve accounts on the owner's User Management list
-    logout("Your Spotify account isn't on this app's guest list yet. Ask the owner to add you, or use your own Spotify app below.");
+    logout("Your Spotify account isn't on this app's guest list. Set up your own free Spotify app below (about 3 minutes) and you're in.");
     return document.querySelector('details').open = true;
   }
   const j = await r.json();
@@ -622,6 +636,9 @@ async function draw() {
 }
 
 $('login').onclick = startLogin;
+$('copyUri').onclick = () => navigator.clipboard.writeText(REDIRECT).then(() => { $('copyUri').textContent = 'Copied ✓'; setTimeout(() => $('copyUri').textContent = 'Copy', 2000); }, () => say('Copy did not work; select the address and copy it by hand.'));
+$('ownLogin').onclick = () => /^[0-9a-f]{32}$/.test($('cid').value = $('cid').value.trim().toLowerCase()) ? startLogin()
+  : say('That does not look like a Client ID. It is 32 letters and numbers, on your app\'s page under Basic Information.');
 $('logout').onclick = () => logout();
 function show(msg) {
   $('setup').hidden = !!token; $('app').hidden = $('logout').hidden = !token; say(msg || '');
